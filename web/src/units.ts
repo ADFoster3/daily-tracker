@@ -15,3 +15,8 @@ export function flOzToMl(flOz: number): number {
 export function mlToFlOz(ml: number): number {
   return Math.round(ml / ML_PER_FL_OZ)
 }
+
+// For single drinks, where 16.9 fl oz shouldn't turn into 17.
+export function mlToFlOzOneDecimal(ml: number): number {
+  return Math.round((ml / ML_PER_FL_OZ) * 10) / 10
+}

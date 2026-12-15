@@ -7,7 +7,7 @@ export function addWater(date: string, amountMl: number) {
   // The phone makes up the id, so the server can tell a resend from a second drink.
   const entry = { id: crypto.randomUUID(), date, amountMl, loggedAt: new Date().toISOString() }
   const { id, ...body } = entry
-  change({ water: [...read().water, entry] }, { method: 'PUT', path: `/api/water/${id}`, body })
+  change({ water: [...read().water, entry], lastWaterMl: amountMl }, { method: 'PUT', path: `/api/water/${id}`, body })
 }
 
 export function removeWater(id: string) {

@@ -11,12 +11,13 @@ export type Saved = {
   email: string | null // whose data this is
   profile: Profile | null
   water: WaterEntry[]
+  lastWaterMl: number // what the + button adds
   weights: WeightEntry[] // oldest first
   waiting: Change[] // the waiting list, oldest first
 }
 
 const KEY = 'daily-tracker'
-const empty: Saved = { signedOut: false, email: null, profile: null, water: [], weights: [], waiting: [] }
+const empty: Saved = { signedOut: false, email: null, profile: null, water: [], lastWaterMl: 237, weights: [], waiting: [] }
 
 // localStorage holds text, so we keep the last text we read and what it turned into.
 // React needs to be handed the same object back when nothing has changed.

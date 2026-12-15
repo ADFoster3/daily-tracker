@@ -12,3 +12,7 @@ export function signIn(email: string, password: string) {
 export function signOut() {
   return request<null>('POST', '/api/auth/logout')
 }
+
+export function getAccount() {
+  return request<{ email: string }>('GET', '/api/auth/manage/info')
+}

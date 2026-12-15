@@ -10,3 +10,8 @@ export function toIsoDate(year: number, month: number, day: number): string | nu
   const isReal = !Number.isNaN(date.getTime()) && date.toISOString().startsWith(text)
   return isReal ? text : null
 }
+
+// Today by the phone's clock and time zone, like "2026-12-15".
+export function todayIso(now = new Date()): string {
+  return toIsoDate(now.getFullYear(), now.getMonth() + 1, now.getDate())!
+}

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { register, signIn } from '../api/auth'
+import { register, signInAs } from '../account'
 import { ApiError } from '../api/http'
 import { Field } from '../components/Field'
 
@@ -24,7 +24,7 @@ export function SignIn({ onSignedIn }: Props) {
         await register(email, password)
         setCreating(false) // the account exists now, so a retry should only sign in
       }
-      await signIn(email, password)
+      await signInAs(email, password)
       await onSignedIn()
     } catch (error) {
       setErrors(explain(error))

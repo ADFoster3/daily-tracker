@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { toIsoDate } from './dates'
+import { todayIso, toIsoDate } from './dates'
 
 test.each([
   [1995, 6, 1, '1995-06-01'],
@@ -18,4 +18,9 @@ test.each([
   [NaN, 6, 1], // letters typed instead of a number
 ])('%d-%d-%d is refused', (year, month, day) => {
   expect(toIsoDate(year, month, day)).toBeNull()
+})
+
+test('today follows the local clock, up to the last minute of the day', () => {
+  expect(todayIso(new Date(2026, 11, 15, 23, 59))).toBe('2026-12-15')
+  expect(todayIso(new Date(2026, 11, 16, 0, 0))).toBe('2026-12-16')
 })

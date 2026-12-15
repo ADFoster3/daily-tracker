@@ -1,23 +1,17 @@
-import { signOut } from '../api/auth'
+import { signOutSafely } from '../account'
 import type { Profile } from '../api/profile'
 import { Row } from '../components/Row'
 import { mlToFlOz } from '../units'
 import { useToday } from '../useToday'
 
-type Props = { profile: Profile; onSignedOut: () => Promise<void> }
+type Props = { profile: Profile }
 
 const dateFormat = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
 
 // The whole app is this one screen: a summary line, then a row for each thing you track.
 // Nothing can be logged yet, so the rows show an empty day. Only the goals are real.
-export function Home({ profile, onSignedOut }: Props) {
+export function Home({ profile }: Props) {
   const today = useToday()
-
-  async function handleSignOut() {
-    // If this fails, carry on: the app checks with the server next and shows whatever is true.
-    await signOut().catch(() => {})
-    await onSignedOut()
-  }
 
   return (
     <main className="screen">
@@ -37,7 +31,7 @@ export function Home({ profile, onSignedOut }: Props) {
         <Row name="Weight" value="Not logged" />
       </ul>
 
-      <button type="button" className="link" onClick={handleSignOut}>Sign out</button>
+      <button type="button" className="link" onClick={signOutSafely}>Sign out</button>
     </main>
   )
 }

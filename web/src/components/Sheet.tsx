@@ -17,6 +17,28 @@ export function Sheet({ title, onClose, children }: Props) {
     return () => element?.close()
   }, [])
 
+  // The iPhone's keyboard slides over the page without making it any smaller, which used to push
+  // the top of the sheet off the screen. visualViewport is the part you can really see, so this
+  // tells the CSS how tall that is and how much of the bottom is covered.
+  useLayoutEffect(() => {
+    const view = window.visualViewport
+    if (!view) return
+
+    const fit = () => {
+      if (view.scale > 1.01) return // zoomed in with two fingers, which isn't the keyboard
+      const covered = Math.max(0, window.innerHeight - view.height - view.offsetTop)
+      dialog.current?.style.setProperty('--visible-height', `${view.height}px`)
+      dialog.current?.style.setProperty('--covered', `${covered}px`)
+    }
+    fit()
+    view.addEventListener('resize', fit)
+    view.addEventListener('scroll', fit)
+    return () => {
+      view.removeEventListener('resize', fit)
+      view.removeEventListener('scroll', fit)
+    }
+  }, [])
+
   return (
     <dialog
       ref={dialog}

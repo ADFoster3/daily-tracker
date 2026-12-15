@@ -264,11 +264,19 @@ select {
 
 /* Sheets */
 
+/* While a sheet is open, the screen behind it stays still. */
+html:has(dialog[open]),
+html:has(dialog[open]) body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 .sheet {
   width: 100%;
   max-width: 28rem;
-  max-height: 85dvh;
-  margin: auto auto 0;
+  /* Sheet.tsx sets both of these, to keep the whole sheet above the keyboard. */
+  max-height: min(85dvh, calc(var(--visible-height, 100dvh) - 0.5rem));
+  margin: auto auto var(--covered, 0px);
   padding: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -300,14 +308,19 @@ select {
 
 /* The last padding keeps clear of the iPhone's home bar. */
 .sheet-content {
-  padding: 1rem 1.25rem calc(1.5rem + env(safe-area-inset-bottom));
+  padding: 0 1.25rem calc(1.5rem + env(safe-area-inset-bottom));
 }
 
+/* Stays at the top while the rest of the sheet scrolls, so Done is always in reach. */
 .sheet-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 0.5rem;
+  padding: 1rem 0 0.5rem;
+  background: var(--page);
 }
 
 .sheet-header h2 {

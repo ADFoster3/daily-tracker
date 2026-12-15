@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import type { WeightEntry } from '../api/entries'
 import { Field } from '../components/Field'
 import { Sheet } from '../components/Sheet'
+import { WeightGraph } from '../components/WeightGraph'
 import { removeWeight, setWeight } from '../entries'
 import { kgToLb } from '../units'
 import { parseLb } from '../weight'
@@ -51,6 +52,8 @@ export function WeightSheet({ date, weights, onClose }: Props) {
           </li>
         </ul>
       )}
+
+      {weights.length > 0 && <WeightGraph weights={weights} today={date} />}
     </Sheet>
   )
 }

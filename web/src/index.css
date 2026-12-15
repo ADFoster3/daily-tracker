@@ -380,6 +380,88 @@ select {
   background: none;
 }
 
+/* Weight graph */
+
+.graph {
+  margin-top: 1.5rem;
+}
+
+.ranges {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 0.25rem;
+}
+
+.ranges button {
+  min-height: 2.75rem;
+  padding: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--muted);
+  background: none;
+  border: 1px solid transparent;
+}
+
+.ranges button[aria-pressed='true'] {
+  color: var(--text);
+  background: var(--surface);
+  border-color: var(--line);
+}
+
+.graph-reading {
+  margin: 0.75rem 0 0.25rem;
+  color: var(--muted);
+}
+
+.graph-reading strong {
+  color: var(--text);
+}
+
+/* Sideways drags read the graph. Up and down still scrolls the sheet. */
+.graph svg {
+  display: block;
+  width: 100%;
+  touch-action: pan-y;
+}
+
+.graph-grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.graph-cursor {
+  stroke: var(--muted);
+  stroke-width: 1;
+}
+
+.graph-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The ring in the page's color keeps a dot clear of the line under it. */
+.graph-dot {
+  fill: var(--accent);
+  stroke: var(--page);
+  stroke-width: 2;
+}
+
+.graph-label {
+  font-size: 12px;
+  fill: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.graph-note,
+.graph-empty {
+  margin: 0.5rem 0 0;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
 /* Buttons */
 
 button {

@@ -26,7 +26,7 @@ public static class ProfileEndpoints
     // 404 means "signed in, but not set up yet". The app then shows the setup screen.
     private static async Task<Results<Ok<ProfileResponse>, NotFound>> Get(ClaimsPrincipal user, AppDbContext db)
     {
-        var profile = await db.Profiles.FindAsync(UserId(user));
+        var profile = await db.Profiles.FindAsync(user.Id());
         return profile is null ? TypedResults.NotFound() : TypedResults.Ok(ToResponse(profile));
     }
 
@@ -38,7 +38,7 @@ public static class ProfileEndpoints
         if (errors.Count > 0)
             return TypedResults.ValidationProblem(errors);
 
-        var userId = UserId(user);
+        var userId = user.Id();
         var profile = await db.Profiles.FindAsync(userId);
         if (profile is null)
         {
@@ -57,10 +57,6 @@ public static class ProfileEndpoints
         await db.SaveChangesAsync();
         return TypedResults.Ok(ToResponse(profile));
     }
-
-    // The id comes from the sign-in cookie, never from the request,
-    // so nobody can read or change someone else's profile.
-    private static string UserId(ClaimsPrincipal user) => user.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
     private static ProfileResponse ToResponse(Profile p) =>
         new(p.HeightCm, p.BirthDate, p.Sex, p.WaterGoalMl, p.ProteinGoalG, p.Units);

@@ -2,6 +2,8 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using DailyTracker.Api.Data;
 using DailyTracker.Api.Profiles;
+using DailyTracker.Api.Water;
+using DailyTracker.Api.Weight;
 using DotNetEnv;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
@@ -71,5 +73,7 @@ auth.MapPost("/logout", async (SignInManager<AppUser> signInManager) =>
 }).RequireAuthorization();
 
 app.MapProfileEndpoints();
+app.MapWaterEndpoints();
+app.MapWeightEndpoints();
 
 app.Run();

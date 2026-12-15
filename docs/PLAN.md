@@ -19,10 +19,10 @@ The home screen is a stack of five rows under a one-line summary: calories left 
 | Row | Shows on the row | Tapping it opens | Fastest entry |
 | --- | --- | --- | --- |
 | Food | Calories eaten / budget; protein, fat, carbs in grams | Today's entries (meals and snacks) plus a text box and barcode button | Tap a recent or favorite item: 2 taps |
-| Water | Amount / daily goal, as a fill bar | Buttons for your usual amounts (for example, one glass or one bottle) | Tap the row's + button: 1 tap |
+| Water | Amount / daily goal, as a fill bar | Buttons for 8, 12, 16, 24 and 32 fl oz, a custom amount, and today's entries | Tap the row's + button: 1 tap |
 | Steps | Steps today and estimated calories burned | Today's step count and where it came from (phone, watch, or typed) | Automatic once the phone health app is connected |
 | Workouts | Workouts today and estimated calories burned | Log a workout: type and minutes, or sets and reps; repeat last workout | Tap "repeat last": 2 taps |
-| Weight | Latest weight and change over 7 days | Enter today's weight, and a graph of weight over time | Number pad opens straight away: 1 tap + type |
+| Weight | Latest weight and change over 7 days | Enter today's weight, and a graph over 7 days, 30 days, 6 months, 1 year, 5 years or lifetime | Number pad opens straight away: 1 tap + type |
 
 The water goal, height, weight and the other profile numbers are set once on first launch. After that they are edited by long-pressing the summary line, so they never need a settings tab.
 
@@ -137,6 +137,7 @@ The app is a web app added to the iPhone Home Screen, so it needs no Mac, no App
 
 ## Open questions
 
+- [ ] Adding and fixing entries for past days. Milestone 2 only shows today, but the server already accepts any past day, and an entry must never be refused because midnight passed.
 - [ ] Test the Sync button: after the Shortcut finishes, does iOS return to the Home Screen app or open the page in Safari?
 - [ ] AI for typed meals, when you come back to it: Gemini's free tier from the server, or a native app on a newer iPhone using Apple's on-device model.
 

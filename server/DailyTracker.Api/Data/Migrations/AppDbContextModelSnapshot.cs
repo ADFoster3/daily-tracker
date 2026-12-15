@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261215195549_AddProfiles";
+    public override string LastMigrationId => "20261215212851_AddWaterAndWeight";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -124,6 +124,57 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("Profiles");
             });
 
+        modelBuilder.Entity("DailyTracker.Api.Water.WaterEntry", b =>
+            {
+                b.Property<string>("UserId")
+                    .HasColumnType("text");
+
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<int>("AmountMl")
+                    .HasColumnType("integer");
+
+                b.Property<DateOnly>("Date")
+                    .HasColumnType("date");
+
+                b.Property<DateTimeOffset>("LoggedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Source")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)");
+
+                b.HasKey("UserId", "Id");
+
+                b.HasIndex("UserId", "Date");
+
+                b.ToTable("WaterEntries");
+            });
+
+        modelBuilder.Entity("DailyTracker.Api.Weight.WeightEntry", b =>
+            {
+                b.Property<string>("UserId")
+                    .HasColumnType("text");
+
+                b.Property<DateOnly>("Date")
+                    .HasColumnType("date");
+
+                b.Property<string>("Source")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)");
+
+                b.Property<decimal>("WeightKg")
+                    .HasPrecision(5, 2)
+                    .HasColumnType("numeric(5,2)");
+
+                b.HasKey("UserId", "Date");
+
+                b.ToTable("WeightEntries");
+            });
+
         modelBuilder.Entity("Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey", b =>
             {
                 var id = b.Property<int>("Id")
@@ -214,6 +265,24 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("DailyTracker.Api.Data.AppUser", null)
                     .WithOne()
                     .HasForeignKey("DailyTracker.Api.Profiles.Profile", "UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("DailyTracker.Api.Water.WaterEntry", b =>
+            {
+                b.HasOne("DailyTracker.Api.Data.AppUser", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("DailyTracker.Api.Weight.WeightEntry", b =>
+            {
+                b.HasOne("DailyTracker.Api.Data.AppUser", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });

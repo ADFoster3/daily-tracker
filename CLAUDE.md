@@ -38,6 +38,7 @@ Run these from the repo root, each server in its own terminal.
 - Web app: `npm run dev --prefix web` (http://localhost:5173)
 - Server build: `dotnet build`
 - Server tests: `dotnet test`
+- Web tests: `npm test --prefix web`
 - Web type check and build: `npm run build --prefix web`
 - Web lint: `npm run lint --prefix web`
 - Build everything: `npm run build`

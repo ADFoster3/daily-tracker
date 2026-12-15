@@ -87,8 +87,8 @@ Seven tables cover the first version. Every log table carries a date and a sourc
 | Table | Key fields | Notes |
 | --- | --- | --- |
 | Profile | height\_cm, birth\_date, sex, water\_goal\_ml, protein\_goal\_g, units (US or metric) | One row per user; accounts handled by ASP.NET Core Identity |
-| FoodItem | name, source (USDA, Open Food Facts, custom), source\_id, kcal, protein\_g, fat\_g, carbs\_g per serving | Cached copy of database matches, so repeat foods need no API call |
-| FoodEntry | date, meal (breakfast, lunch, dinner, snack), food\_item\_id, servings, raw\_text | raw\_text keeps what was typed, for re-parsing later |
+| Food | name, brand, serving\_grams, kcal, protein\_g, fat\_g, carbs\_g, portions, favorite | Each person's own list. The id says where it came from (USDA or typed in). A saved copy, so repeat foods need no API call |
+| FoodEntry | date, meal (breakfast, lunch, dinner, snack), food\_id, quantity, unit, kcal, protein\_g, fat\_g, carbs\_g, source | Any meal at any time of day. Numbers are stored as logged, so history stays fixed if a food is corrected |
 | WaterEntry | date, amount\_ml, source |  |
 | WeightEntry | date, weight\_kg, source | Feeds the weight graph and resting burn |
 | Workout | date, exercise, minutes, sets, reps, load\_kg, met, kcal\_est, source | Sets and reps optional; kcal\_est stored so history stays fixed if formulas change |
@@ -114,6 +114,8 @@ Build in six milestones, each one usable on its own. Give a coding agent one mil
 1. **Skeleton.** API project, database, and the app showing five empty rows. Email sign-in, and a setup screen that saves the profile. *Done when:* the app runs on your phone and reads its profile back from the server.
 2. **Water and weight.** The two simplest rows, end to end, including the weight graph. *Done when:* entries survive closing the app, and the graph draws a week of test data.
 3. **Food, manual.** USDA search, a food entry sheet, recents and favorites, macros on the row. *Done when:* re-logging yesterday's breakfast takes two taps.
+
+   Right after it: adding and fixing food, water and weight for past days. Future days are never allowed.
 4. **Estimates.** Resting burn, the daily budget, and workouts with MET values. *Done when:* the summary line shows calories left, and the numbers match a hand calculation.
 5. **Health sync.** Build the health Shortcut and the API endpoint it posts steps, workouts and weight to. *Done when:* after the Shortcut's next run, a walk recorded by the phone appears on the Steps row without typing.
 6. **Smart entry and reminders.** Barcode scanning and web-push reminders, plus typed-meal parsing if you add Gemini. *Done when:* scanning a protein bar logs it in one step, and a skipped lunch triggers exactly one reminder.
@@ -137,7 +139,6 @@ The app is a web app added to the iPhone Home Screen, so it needs no Mac, no App
 
 ## Open questions
 
-- [ ] Adding and fixing entries for past days. Milestone 2 only shows today, but the server already accepts any past day, and an entry must never be refused because midnight passed.
 - [ ] Test the Sync button: after the Shortcut finishes, does iOS return to the Home Screen app or open the page in Safari?
 - [ ] AI for typed meals, when you come back to it: Gemini's free tier from the server, or a native app on a newer iPhone using Apple's on-device model.
 

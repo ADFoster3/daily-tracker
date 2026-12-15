@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using DailyTracker.Api.Data;
+using DailyTracker.Api.Foods;
 using DailyTracker.Api.Profiles;
 using DailyTracker.Api.Water;
 using DailyTracker.Api.Weight;
@@ -75,5 +76,7 @@ auth.MapPost("/logout", async (SignInManager<AppUser> signInManager) =>
 app.MapProfileEndpoints();
 app.MapWaterEndpoints();
 app.MapWeightEndpoints();
+app.MapFoodEndpoints();
+app.MapFoodEntryEndpoints();
 
 app.Run();

@@ -1,3 +1,4 @@
+using DailyTracker.Api.Foods;
 using DailyTracker.Api.Profiles;
 using DailyTracker.Api.Water;
 using DailyTracker.Api.Weight;
@@ -15,6 +16,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Profile> Profiles => Set<Profile>();
     public DbSet<WaterEntry> WaterEntries => Set<WaterEntry>();
     public DbSet<WeightEntry> WeightEntries => Set<WeightEntry>();
+    public DbSet<Food> Foods => Set<Food>();
+    public DbSet<FoodEntry> FoodEntries => Set<FoodEntry>();
 
     // The keys that protect sign-in cookies. Render wipes its disk whenever the app sleeps,
     // so they live here. Otherwise everyone would be signed out each time.
@@ -60,6 +63,35 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             weight.HasOne<AppUser>().WithMany().HasForeignKey(w => w.UserId);
             weight.Property(w => w.WeightKg).HasPrecision(5, 2);
             weight.Property(w => w.Source).HasConversion<string>().HasMaxLength(10);
+        });
+
+        builder.Entity<Food>(food =>
+        {
+            food.HasKey(f => new { f.UserId, f.Id });
+            food.HasOne<AppUser>().WithMany().HasForeignKey(f => f.UserId);
+            food.Property(f => f.Id).HasMaxLength(60);
+            food.Property(f => f.Name).HasMaxLength(300);
+            food.Property(f => f.Brand).HasMaxLength(100);
+            foreach (var number in new[] { nameof(Food.ServingGrams), nameof(Food.Kcal), nameof(Food.ProteinG), nameof(Food.FatG), nameof(Food.CarbsG) })
+                food.Property(number).HasPrecision(8, 2);
+
+            // A short list that is only ever read with its food, so it needs no table of its own.
+            food.OwnsMany(f => f.Portions, portion => portion.ToJson());
+        });
+
+        builder.Entity<FoodEntry>(entry =>
+        {
+            entry.HasKey(e => new { e.UserId, e.Id });
+            entry.HasOne<AppUser>().WithMany().HasForeignKey(e => e.UserId);
+
+            // The food must be on the same person's list.
+            entry.HasOne<Food>().WithMany().HasForeignKey(e => new { e.UserId, e.FoodId });
+            entry.HasIndex(e => new { e.UserId, e.Date });
+            entry.Property(e => e.Meal).HasConversion<string>().HasMaxLength(10);
+            entry.Property(e => e.Source).HasConversion<string>().HasMaxLength(10);
+            entry.Property(e => e.Unit).HasMaxLength(100);
+            foreach (var number in new[] { nameof(FoodEntry.Quantity), nameof(FoodEntry.Kcal), nameof(FoodEntry.ProteinG), nameof(FoodEntry.FatG), nameof(FoodEntry.CarbsG) })
+                entry.Property(number).HasPrecision(8, 2);
         });
     }
 }

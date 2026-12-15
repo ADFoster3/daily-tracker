@@ -32,7 +32,7 @@ public static class WeightEndpoints
     private static async Task<Results<NoContent, ValidationProblem>> Save(
         DateOnly date, WeightRequest request, ClaimsPrincipal user, AppDbContext db)
     {
-        var errors = WeightRules.Check(date, request, DateOnly.FromDateTime(DateTime.UtcNow));
+        var errors = WeightRules.Check(date, request, EntryRules.LatestDate(DateTime.UtcNow));
         if (errors.Count > 0)
             return TypedResults.ValidationProblem(errors);
 

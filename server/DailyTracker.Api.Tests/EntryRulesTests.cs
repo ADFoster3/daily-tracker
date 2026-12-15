@@ -1,3 +1,5 @@
+using DailyTracker.Api.Entries;
+using DailyTracker.Api.Foods;
 using DailyTracker.Api.Water;
 using DailyTracker.Api.Weight;
 
@@ -11,14 +13,23 @@ public class EntryRulesTests
     [Theory]
     [InlineData("2016-01-01", true)]  // years ago
     [InlineData("2026-12-14", true)]  // yesterday
-    [InlineData("2026-12-16", true)]  // already today in some time zones
-    [InlineData("2026-12-17", false)]
+    [InlineData("2026-12-15", true)]
+    [InlineData("2026-12-16", false)]
     public void Any_past_day_is_allowed_but_not_the_future(string date, bool ok)
     {
         var day = DateOnly.Parse(date);
 
         Assert.Equal(ok, WaterRules.Check(Drink with { Date = day }, Today).Count == 0);
         Assert.Equal(ok, WeightRules.Check(day, new(80), Today).Count == 0);
+        Assert.Equal(ok, FoodRules.Check(FoodRulesTests.Breakfast with { Date = day }, Today).Count == 0);
+    }
+
+    [Theory]
+    [InlineData("2026-12-15T09:59:00", "2026-12-15")]
+    [InlineData("2026-12-15T10:00:00", "2026-12-16")] // midnight on Kiritimati, the first place to start a day
+    public void The_latest_date_is_one_that_has_started_somewhere(string utcNow, string latest)
+    {
+        Assert.Equal(DateOnly.Parse(latest), EntryRules.LatestDate(DateTime.Parse(utcNow)));
     }
 
     [Theory]

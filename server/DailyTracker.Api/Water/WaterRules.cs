@@ -6,10 +6,10 @@ public record WaterRequest(DateOnly? Date, int? AmountMl, DateTimeOffset? Logged
 
 public static class WaterRules
 {
-    public static Dictionary<string, string[]> Check(WaterRequest request, DateOnly utcToday)
+    public static Dictionary<string, string[]> Check(WaterRequest request, DateOnly latest)
     {
         var errors = new Dictionary<string, string[]>();
-        EntryRules.CheckDate(request.Date, utcToday, errors);
+        EntryRules.CheckDate(request.Date, latest, errors);
 
         if (request.AmountMl is not (>= 1 and <= 4000))
             errors["amountMl"] = ["Amount must be between 1 and 4000 ml."];

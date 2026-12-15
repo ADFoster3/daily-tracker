@@ -32,7 +32,7 @@ public static class WaterEndpoints
     private static async Task<Results<NoContent, ValidationProblem>> Save(
         Guid id, WaterRequest request, ClaimsPrincipal user, AppDbContext db)
     {
-        var errors = WaterRules.Check(request, DateOnly.FromDateTime(DateTime.UtcNow));
+        var errors = WaterRules.Check(request, EntryRules.LatestDate(DateTime.UtcNow));
         if (errors.Count > 0)
             return TypedResults.ValidationProblem(errors);
 

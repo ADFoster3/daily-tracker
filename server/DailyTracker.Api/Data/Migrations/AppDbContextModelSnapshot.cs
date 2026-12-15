@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261215212851_AddWaterAndWeight";
+    public override string LastMigrationId => "20261215224822_AddFoods";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -89,6 +89,117 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("UserNameIndex");
 
                 b.ToTable("AspNetUsers");
+            });
+
+        modelBuilder.Entity("DailyTracker.Api.Foods.Food", b =>
+            {
+                b.Property<string>("UserId")
+                    .HasColumnType("text");
+
+                b.Property<string>("Id")
+                    .HasMaxLength(60)
+                    .HasColumnType("character varying(60)");
+
+                b.Property<string>("Brand")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<decimal>("CarbsG")
+                    .HasPrecision(8, 2)
+                    .HasColumnType("numeric(8,2)");
+
+                b.Property<decimal>("FatG")
+                    .HasPrecision(8, 2)
+                    .HasColumnType("numeric(8,2)");
+
+                b.Property<bool>("Favorite")
+                    .HasColumnType("boolean");
+
+                b.Property<decimal>("Kcal")
+                    .HasPrecision(8, 2)
+                    .HasColumnType("numeric(8,2)");
+
+                b.Property<bool>("KcalEstimated")
+                    .HasColumnType("boolean");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(300)
+                    .HasColumnType("character varying(300)");
+
+                b.Property<decimal>("ProteinG")
+                    .HasPrecision(8, 2)
+                    .HasColumnType("numeric(8,2)");
+
+                b.Property<decimal?>("ServingGrams")
+                    .HasPrecision(8, 2)
+                    .HasColumnType("numeric(8,2)");
+
+                b.HasKey("UserId", "Id");
+
+                b.ToTable("Foods");
+            });
+
+        modelBuilder.Entity("DailyTracker.Api.Foods.FoodEntry", b =>
+            {
+                b.Property<string>("UserId")
+                    .HasColumnType("text");
+
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<decimal>("CarbsG")
+                    .HasPrecision(8, 2)
+                    .HasColumnType("numeric(8,2)");
+
+                b.Property<DateOnly>("Date")
+                    .HasColumnType("date");
+
+                b.Property<decimal>("FatG")
+                    .HasPrecision(8, 2)
+                    .HasColumnType("numeric(8,2)");
+
+                b.Property<string>("FoodId")
+                    .IsRequired()
+                    .HasColumnType("character varying(60)");
+
+                b.Property<decimal>("Kcal")
+                    .HasPrecision(8, 2)
+                    .HasColumnType("numeric(8,2)");
+
+                b.Property<DateTimeOffset>("LoggedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Meal")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)");
+
+                b.Property<decimal>("ProteinG")
+                    .HasPrecision(8, 2)
+                    .HasColumnType("numeric(8,2)");
+
+                b.Property<decimal>("Quantity")
+                    .HasPrecision(8, 2)
+                    .HasColumnType("numeric(8,2)");
+
+                b.Property<string>("Source")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)");
+
+                b.Property<string>("Unit")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.HasKey("UserId", "Id");
+
+                b.HasIndex("UserId", "Date");
+
+                b.HasIndex("UserId", "FoodId");
+
+                b.ToTable("FoodEntries");
             });
 
         modelBuilder.Entity("DailyTracker.Api.Profiles.Profile", b =>
@@ -258,6 +369,58 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("UserId", "LoginProvider", "Name");
 
                 b.ToTable("AspNetUserTokens");
+            });
+
+        modelBuilder.Entity("DailyTracker.Api.Foods.Food", b =>
+            {
+                b.HasOne("DailyTracker.Api.Data.AppUser", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.OwnsMany("DailyTracker.Api.Foods.Portion", "Portions", b1 =>
+                    {
+                        b1.Property<string>("FoodUserId");
+
+                        b1.Property<string>("FoodId");
+
+                        b1.Property<int>("__synthesizedOrdinal")
+                            .ValueGeneratedOnAdd();
+
+                        b1.Property<decimal>("Grams");
+
+                        b1.Property<string>("Name")
+                            .IsRequired();
+
+                        b1.HasKey("FoodUserId", "FoodId", "__synthesizedOrdinal");
+
+                        b1.ToTable("Foods");
+
+                        b1
+                            .ToJson("Portions")
+                            .HasColumnType("jsonb");
+
+                        b1.WithOwner()
+                            .HasForeignKey("FoodUserId", "FoodId");
+                    });
+
+                b.Navigation("Portions");
+            });
+
+        modelBuilder.Entity("DailyTracker.Api.Foods.FoodEntry", b =>
+            {
+                b.HasOne("DailyTracker.Api.Data.AppUser", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("DailyTracker.Api.Foods.Food", null)
+                    .WithMany()
+                    .HasForeignKey("UserId", "FoodId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("DailyTracker.Api.Profiles.Profile", b =>

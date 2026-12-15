@@ -48,3 +48,5 @@ Database (Neon). The server reads `DATABASE_URL` from `.env.local`, which git ig
 - First time on a new computer: `dotnet tool restore`
 - After changing a table, describe the change: `dotnet ef migrations add <Name> --project server/DailyTracker.Api --output-dir Data/Migrations`
 - Then apply it to the branch `.env.local` points at: `dotnet ef database update --project server/DailyTracker.Api`
+- Local development uses the `dev` branch. Switch with `neon checkout dev` or `neon checkout production`, which also rewrites `.env.local`.
+- Try every table change on `dev` first. To apply it to production: `neon checkout production`, run the `database update` command above, then `neon checkout dev`.

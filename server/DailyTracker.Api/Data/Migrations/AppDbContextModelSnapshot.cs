@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261215194928_CreateSignInTables";
+    public override string LastMigrationId => "20261215195549_AddProfiles";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -89,6 +89,39 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("UserNameIndex");
 
                 b.ToTable("AspNetUsers");
+            });
+
+        modelBuilder.Entity("DailyTracker.Api.Profiles.Profile", b =>
+            {
+                b.Property<string>("UserId")
+                    .HasColumnType("text");
+
+                b.Property<DateOnly>("BirthDate")
+                    .HasColumnType("date");
+
+                b.Property<decimal>("HeightCm")
+                    .HasPrecision(5, 2)
+                    .HasColumnType("numeric(5,2)");
+
+                b.Property<int>("ProteinGoalG")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Sex")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)");
+
+                b.Property<string>("Units")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)");
+
+                b.Property<int>("WaterGoalMl")
+                    .HasColumnType("integer");
+
+                b.HasKey("UserId");
+
+                b.ToTable("Profiles");
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey", b =>
@@ -174,6 +207,15 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("UserId", "LoginProvider", "Name");
 
                 b.ToTable("AspNetUserTokens");
+            });
+
+        modelBuilder.Entity("DailyTracker.Api.Profiles.Profile", b =>
+            {
+                b.HasOne("DailyTracker.Api.Data.AppUser", null)
+                    .WithOne()
+                    .HasForeignKey("DailyTracker.Api.Profiles.Profile", "UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<string>", b =>

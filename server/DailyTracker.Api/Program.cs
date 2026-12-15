@@ -1,4 +1,7 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using DailyTracker.Api.Data;
+using DailyTracker.Api.Profiles;
 using DotNetEnv;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
@@ -23,6 +26,10 @@ builder.Services.AddDataProtection().PersistKeysToDbContext<AppDbContext>();
 builder.Services.AddIdentityApiEndpoints<AppUser>().AddEntityFrameworkStores<AppDbContext>();
 builder.Services.AddAuthorization();
 
+// Send and accept choices as words ("male", "us") instead of numbers.
+builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.Converters.Add(
+    new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false)));
+
 // Describes our endpoints as a JSON document (OpenAPI), handy for checking them while developing.
 builder.Services.AddOpenApi();
 
@@ -45,5 +52,7 @@ auth.MapPost("/logout", async (SignInManager<AppUser> signInManager) =>
     await signInManager.SignOutAsync();
     return Results.NoContent();
 }).RequireAuthorization();
+
+app.MapProfileEndpoints();
 
 app.Run();

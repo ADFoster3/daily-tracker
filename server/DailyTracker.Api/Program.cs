@@ -41,10 +41,27 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
+// Once deployed, this server also hands out the built web app, from its wwwroot folder.
+app.UseDefaultFiles(); // "/" means index.html
+app.UseStaticFiles(new StaticFileOptions
+{
+    // Files in /assets get a new name whenever they change, so browsers can keep them for good.
+    // Everything else is checked each time, so a new version is noticed right away.
+    OnPrepareResponse = file => file.Context.Response.Headers.CacheControl =
+        file.Context.Request.Path.StartsWithSegments("/assets") ? "public, max-age=31536000, immutable" : "no-cache",
+});
+
 var auth = app.MapGroup("/api/auth");
 
+// The site is public, so creating accounts is off unless the Registration:Open setting turns it on.
+// On Render that setting is the environment variable Registration__Open.
+var registrationOpen = app.Configuration.GetValue<bool>("Registration:Open");
+
 // Microsoft's ready-made endpoints: /register, /login, /manage/info and a few more.
-auth.MapIdentityApi<AppUser>();
+auth.MapIdentityApi<AppUser>().AddEndpointFilter(async (context, next) =>
+    !registrationOpen && context.HttpContext.Request.Path.StartsWithSegments("/api/auth/register")
+        ? Results.Problem("RegistrationClosed", statusCode: StatusCodes.Status403Forbidden)
+        : await next(context));
 
 // They don't include a way to sign out, so this is ours. It tells the browser to delete the cookie.
 auth.MapPost("/logout", async (SignInManager<AppUser> signInManager) =>

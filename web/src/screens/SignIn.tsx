@@ -86,6 +86,7 @@ function explain(error: unknown): string[] {
     const messages = Object.values(error.errors).flat()
     if (messages.length > 0) return messages
 
+    if (error.detail === 'RegistrationClosed') return ['New accounts are closed right now.']
     if (error.detail === 'LockedOut') return ['Too many tries. Wait 5 minutes, then try again.']
     if (error.status === 401) return ["That email and password don't match."]
   }

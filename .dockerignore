@@ -1,0 +1,8 @@
+# Kept out of the Docker build: secrets, history, and anything built on this machine.
+.git
+.neon
+**/.env*
+**/node_modules
+**/dist
+**/bin
+**/obj

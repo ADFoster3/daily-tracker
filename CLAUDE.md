@@ -51,3 +51,8 @@ Database (Neon). The server reads `DATABASE_URL` from `.env.local`, which git ig
 - Then apply it to the branch `.env.local` points at: `dotnet ef database update --project server/DailyTracker.Api`
 - Local development uses the `dev` branch. Switch with `neon checkout dev` or `neon checkout production`, which also rewrites `.env.local`.
 - Try every table change on `dev` first. To apply it to production: `neon checkout production`, run the `database update` command above, then `neon checkout dev`.
+
+Deployment: Render builds the `Dockerfile` each time `main` is pushed. Table changes are not automatic: apply them to production before pushing code that needs them.
+
+- `DATABASE_URL` (environment variable on Render): the pooled address of Neon's `production` branch.
+- `Registration__Open` (environment variable on Render): `true` lets anyone create an account. Leave it `false` except while adding someone.

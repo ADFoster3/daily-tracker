@@ -76,7 +76,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
                 food.Property(number).HasPrecision(8, 2);
 
             // A short list that is only ever read with its food, so it needs no table of its own.
-            food.OwnsMany(f => f.Portions, portion => portion.ToJson());
+            food.ComplexCollection(f => f.Portions, portion => portion.ToJson());
         });
 
         builder.Entity<FoodEntry>(entry =>

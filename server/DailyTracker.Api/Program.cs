@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using DailyTracker.Api.Data;
 using DailyTracker.Api.Foods;
+using DailyTracker.Api.Foods.Usda;
 using DailyTracker.Api.Profiles;
 using DailyTracker.Api.Water;
 using DailyTracker.Api.Weight;
@@ -32,6 +33,9 @@ builder.Services.AddAuthorization();
 // Send and accept choices as words ("male", "us") instead of numbers.
 builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.Converters.Add(
     new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false)));
+
+// Food search, through USDA FoodData Central.
+builder.AddUsda();
 
 // Describes our endpoints as a JSON document (OpenAPI), handy for checking them while developing.
 builder.Services.AddOpenApi();
@@ -78,5 +82,6 @@ app.MapWaterEndpoints();
 app.MapWeightEndpoints();
 app.MapFoodEndpoints();
 app.MapFoodEntryEndpoints();
+app.MapUsdaEndpoints();
 
 app.Run();

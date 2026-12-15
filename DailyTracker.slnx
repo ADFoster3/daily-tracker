@@ -1,0 +1,6 @@
+<Solution>
+  <Folder Name="/server/">
+    <Project Path="server/DailyTracker.Api.Tests/DailyTracker.Api.Tests.csproj" />
+    <Project Path="server/DailyTracker.Api/DailyTracker.Api.csproj" />
+  </Folder>
+</Solution>

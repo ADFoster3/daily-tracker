@@ -1,0 +1,42 @@
+# Daily Tracker
+
+A personal calorie, water, workout and weight tracker, built as a portfolio project.
+The full plan (screens, estimates, data model, build order) is here: @docs/PLAN.md
+
+## Product rules
+- One screen, no tabs. Rows: Food, Water, Steps, Workouts, Weight. Tapping a row opens a small entry sheet over the home screen.
+- Fewest taps wins. Recent entries and favorites come first in every entry sheet.
+- Each row shows today's total and goal, so nothing needs opening just to check.
+- Anything estimated (calories burned, matched foods) is labelled as an estimate and can be corrected.
+
+## Stack
+- `web/`: React + TypeScript, built as a web app that installs to the iPhone Home Screen (web app manifest + service worker). Entries save on the phone first and sync to the server in the background.
+- `server/`: ASP.NET Core Web API, Entity Framework Core with PostgreSQL, ASP.NET Core Identity for email and password sign-in, web push for reminders.
+- Hosting: one Render free web service (Docker) serves both the API and the built web app. Database: Neon free PostgreSQL.
+- Health data comes from an iOS Shortcut that posts steps, workouts, active energy and weight to the API with a personal token.
+- Food data: USDA FoodData Central (search) and Open Food Facts (barcodes), called only from the server.
+- Store metric units in the database; show US units (lb, ft/in, fl oz) in the app.
+
+## Secrets
+- Never put API keys, connection strings or tokens in code, and never commit them.
+- Locally: `dotnet user-secrets` for the server. On Render: environment variables.
+
+## How we work
+- Build one milestone at a time, in the order in docs/PLAN.md.
+- Before writing code for a milestone, propose a short plan (files, endpoints, tables) and wait for my OK.
+- Keep each change small. After each change, explain what you did and why in plain language. I'm refreshing my skills and need to understand every line.
+- Write unit tests for calculation logic (resting burn, workout calories, daily totals).
+- Run the build and the tests before calling a step done.
+- Commit after each working step with a clear message.
+- If a library or API detail might have changed, check its current docs before using it.
+
+## Commands
+Run these from the repo root, each server in its own terminal.
+
+- Server: `dotnet run --project server/DailyTracker.Api` (http://localhost:5037)
+- Web app, first time only: `npm install --prefix web`
+- Web app: `npm run dev --prefix web` (http://localhost:5173)
+- Server build: `dotnet build`
+- Server tests: `dotnet test`
+- Web type check and build: `npm run build --prefix web`
+- Web lint: `npm run lint --prefix web`

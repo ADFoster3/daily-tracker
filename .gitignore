@@ -1,0 +1,22 @@
+# .NET build output
+bin/
+obj/
+TestResults/
+
+# Node packages and web build output
+node_modules/
+dist/
+
+# Editor and per-machine files
+.vs/
+*.user
+*.local
+
+# Secrets: never commit these (see CLAUDE.md)
+.env
+.env.*
+!.env.example
+appsettings.*.local.json
+
+# Logs
+*.log

@@ -1,0 +1,4 @@
+@DailyTracker.Api_HostAddress = http://localhost:5037
+
+GET {{DailyTracker.Api_HostAddress}}/openapi/v1.json
+Accept: application/json

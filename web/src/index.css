@@ -111,6 +111,13 @@ select {
   gap: 0.625rem;
 }
 
+/* Month, day, year: the month's name needs the most room. */
+.date-parts {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1.25fr;
+  gap: 0.625rem;
+}
+
 /* The whole box is the label, so anywhere on it can be tapped. */
 .choice {
   display: flex;

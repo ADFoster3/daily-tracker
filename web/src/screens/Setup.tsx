@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { ApiError } from '../api/http'
 import { saveProfile, type Profile } from '../api/profile'
 import { Field } from '../components/Field'
+import { toIsoDate } from '../dates'
 import { feetInchesToCm, flOzToMl } from '../units'
 
 type Props = { onSaved: (profile: Profile) => void }
@@ -10,11 +11,16 @@ type Props = { onSaved: (profile: Profile) => void }
 // Its own messages are in cm and ml, so these say the same thing in US units.
 const messages: Record<string, string> = {
   heightCm: 'Choose a height between 3 ft 4 in and 8 ft 2 in.',
-  birthDate: 'Enter your birth date. You need to be 13 or older.',
+  birthDate: 'Enter a real date, with all four digits of the year. You need to be 13 or older.',
   sex: 'Choose one.',
   waterGoalMl: 'Enter a goal between 17 and 270 fl oz.',
   proteinGoalG: 'Enter a goal between 20 and 400 g.',
 }
+
+const months = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+]
 
 export function Setup({ onSaved }: Props) {
   const [busy, setBusy] = useState(false)
@@ -26,6 +32,9 @@ export function Setup({ onSaved }: Props) {
     const form = new FormData(event.currentTarget)
     const feet = readNumber(form, 'feet')
     const inches = readNumber(form, 'inches')
+    const month = readNumber(form, 'month')
+    const day = readNumber(form, 'day')
+    const year = readNumber(form, 'year')
     const water = readNumber(form, 'water')
 
     setBusy(true)
@@ -34,7 +43,7 @@ export function Setup({ onSaved }: Props) {
     try {
       const profile = await saveProfile({
         heightCm: feet === null || inches === null ? null : feetInchesToCm(feet, inches),
-        birthDate: readText(form, 'birthDate'),
+        birthDate: year === null || month === null || day === null ? null : toIsoDate(year, month, day),
         sex: readText(form, 'sex') as Profile['sex'] | null,
         waterGoalMl: water === null ? null : flOzToMl(water),
         proteinGoalG: readNumber(form, 'protein'),
@@ -73,8 +82,16 @@ export function Setup({ onSaved }: Props) {
           </div>
         </Field>
 
-        <Field label="Birth date" error={errorFor('birthDate')}>
-          <input name="birthDate" type="date" autoComplete="bday" />
+        {/* Three fields, not a calendar: nobody wants to page back through decades of months. */}
+        <Field label="Birth date" group error={errorFor('birthDate')}>
+          <div className="date-parts">
+            <select name="month" aria-label="Month" autoComplete="bday-month" defaultValue="">
+              <option value="" disabled>Month</option>
+              {months.map((name, index) => <option key={name} value={index + 1}>{name}</option>)}
+            </select>
+            <input name="day" aria-label="Day" placeholder="Day" autoComplete="bday-day" inputMode="numeric" maxLength={2} />
+            <input name="year" aria-label="Year" placeholder="Year" autoComplete="bday-year" inputMode="numeric" maxLength={4} />
+          </div>
         </Field>
 
         <Field label="Sex" group hint="The calorie formula has one version for each." error={errorFor('sex')}>

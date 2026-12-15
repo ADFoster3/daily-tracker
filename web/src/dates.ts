@@ -1,0 +1,12 @@
+// Turns separate numbers into the text the server expects, like "1995-06-01".
+// Returns null if there is no such day, like February 30.
+export function toIsoDate(year: number, month: number, day: number): string | null {
+  const pad = (value: number, length: number) => String(value).padStart(length, '0')
+  const text = `${pad(year, 4)}-${pad(month, 2)}-${pad(day, 2)}`
+
+  // Given February 30, some browsers refuse and others quietly move on to March 2.
+  // So a date only counts as real if it reads back exactly as we wrote it.
+  const date = new Date(`${text}T00:00:00Z`)
+  const isReal = !Number.isNaN(date.getTime()) && date.toISOString().startsWith(text)
+  return isReal ? text : null
+}

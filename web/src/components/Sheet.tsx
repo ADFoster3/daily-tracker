@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, type ReactNode } from 'react'
 
 type Props = { title: string; onClose: () => void; children: ReactNode }
 
@@ -7,9 +7,13 @@ type Props = { title: string; onClose: () => void; children: ReactNode }
 export function Sheet({ title, onClose, children }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
 
-  useEffect(() => {
+  // "Layout" effects run right away, while the iPhone still counts this as part of your tap.
+  // It only opens the keyboard by itself in answer to a tap.
+  useLayoutEffect(() => {
     const element = dialog.current
     element?.showModal()
+    // A sheet can mark one input with data-focus to have it ready for typing.
+    element?.querySelector<HTMLElement>('[data-focus]')?.focus()
     return () => element?.close()
   }, [])
 

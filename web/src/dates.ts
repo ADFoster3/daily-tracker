@@ -15,3 +15,16 @@ export function toIsoDate(year: number, month: number, day: number): string | nu
 export function todayIso(now = new Date()): string {
   return toIsoDate(now.getFullYear(), now.getMonth() + 1, now.getDate())!
 }
+
+// Whole days from one date to another. Both are read as UTC, where every day has 24 hours,
+// so a clock change in between can't throw off the count.
+export function daysBetween(from: string, to: string): number {
+  return (Date.parse(to) - Date.parse(from)) / 86_400_000
+}
+
+const shortFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
+
+// "2026-12-15" becomes "Dec 15".
+export function shortDate(date: string): string {
+  return shortFormat.format(Date.parse(date))
+}

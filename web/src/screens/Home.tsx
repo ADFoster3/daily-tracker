@@ -2,29 +2,38 @@ import { useState } from 'react'
 import { signOutSafely } from '../account'
 import type { Profile } from '../api/profile'
 import { Row } from '../components/Row'
-import { todayIso } from '../dates'
+import { shortDate, todayIso } from '../dates'
 import { addWater } from '../entries'
 import { useSaved } from '../storage'
-import { mlToFlOz } from '../units'
+import { kgToLb, mlToFlOz } from '../units'
 import { useToday } from '../useToday'
 import { drinkFlOz, totalFlOz } from '../water'
+import { describeChange, weeklyChange } from '../weight'
 import { WaterSheet } from './WaterSheet'
+import { WeightSheet } from './WeightSheet'
 
 type Props = { profile: Profile }
 
 const dateFormat = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
 
 // The whole app is this one screen: a summary line, then a row for each thing you track.
-// Only Water can be logged so far. The other rows show an empty day.
+// Water and Weight can be logged so far. The other rows show an empty day.
 export function Home({ profile }: Props) {
   const today = useToday()
-  const { water, lastWaterMl, waiting } = useSaved()
-  const [openSheet, setOpenSheet] = useState<'water' | null>(null)
+  const { water, lastWaterMl, weights, waiting } = useSaved()
+  const [openSheet, setOpenSheet] = useState<'water' | 'weight' | null>(null)
 
   const date = todayIso(today)
   // Yesterday's drinks can still be on the phone just after midnight.
   const drinks = water.filter((entry) => entry.date === date)
   const drunkMl = drinks.reduce((sum, entry) => sum + entry.amountMl, 0)
+
+  const latest = weights.at(-1)
+  const change = weeklyChange(weights)
+  // Says when the weight is from, unless that's today.
+  const weightDetail = [latest && latest.date !== date && shortDate(latest.date), change && describeChange(change)]
+    .filter(Boolean)
+    .join(' · ')
 
   return (
     <main className="screen">
@@ -56,7 +65,12 @@ export function Home({ profile }: Props) {
         />
         <Row name="Steps" value="None yet" />
         <Row name="Workouts" value="None yet" />
-        <Row name="Weight" value="Not logged" />
+        <Row
+          name="Weight"
+          value={latest ? `${kgToLb(latest.weightKg)} lb` : 'Not logged'}
+          detail={weightDetail}
+          onOpen={() => setOpenSheet('weight')}
+        />
       </ul>
 
       {/* CSS holds this back for a few seconds, so it only shows when sending is really delayed. */}
@@ -67,6 +81,7 @@ export function Home({ profile }: Props) {
       <button type="button" className="link" onClick={signOutSafely}>Sign out</button>
 
       {openSheet === 'water' && <WaterSheet date={date} entries={drinks} onClose={() => setOpenSheet(null)} />}
+      {openSheet === 'weight' && <WeightSheet date={date} weights={weights} onClose={() => setOpenSheet(null)} />}
     </main>
   )
 }

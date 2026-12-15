@@ -48,6 +48,11 @@ form {
   margin-top: 1.75rem;
 }
 
+/* At the top of a sheet, right under its title. */
+form.first {
+  margin-top: 0.5rem;
+}
+
 /* Fields */
 
 .field {

@@ -286,6 +286,11 @@ html:has(dialog[open]) body {
   border-radius: 1.25rem 1.25rem 0 0;
 }
 
+/* Only the sheet itself: buttons and boxes inside it keep their outlines. */
+.sheet:focus-visible {
+  outline: none;
+}
+
 .sheet[open] {
   animation: slide-up 0.2s ease-out;
 }
@@ -319,7 +324,9 @@ html:has(dialog[open]) body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 1rem 0 0.5rem;
+  /* Reaches over the side padding to the sheet's edges, so nothing shows beside it. */
+  margin: 0 -1.25rem;
+  padding: 1rem 1.25rem 0.5rem;
   background: var(--page);
 }
 

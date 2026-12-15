@@ -12,8 +12,10 @@ export function Sheet({ title, onClose, children }: Props) {
   useLayoutEffect(() => {
     const element = dialog.current
     element?.showModal()
-    // A sheet can mark one input with data-focus to have it ready for typing.
-    element?.querySelector<HTMLElement>('[data-focus]')?.focus()
+    // A sheet can mark one input with data-focus to have it ready for typing. Otherwise the sheet
+    // itself is selected, because the browser would pick the first button and outline it.
+    const start = element?.querySelector<HTMLElement>('[data-focus]') ?? element
+    start?.focus()
     return () => element?.close()
   }, [])
 
@@ -43,6 +45,7 @@ export function Sheet({ title, onClose, children }: Props) {
     <dialog
       ref={dialog}
       className="sheet"
+      tabIndex={-1} // lets the code above select it, without adding a stop for the Tab key
       aria-label={title}
       onCancel={onClose}
       // The content fills the dialog, so a click on the dialog itself is on the dimmed area around it.

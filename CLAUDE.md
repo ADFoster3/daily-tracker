@@ -40,3 +40,11 @@ Run these from the repo root, each server in its own terminal.
 - Server tests: `dotnet test`
 - Web type check and build: `npm run build --prefix web`
 - Web lint: `npm run lint --prefix web`
+- Build everything: `npm run build`
+
+Database (Neon). The server reads `DATABASE_URL` from `.env.local`, which git ignores.
+
+- Write `.env.local` again: `neon env pull`
+- First time on a new computer: `dotnet tool restore`
+- After changing a table, describe the change: `dotnet ef migrations add <Name> --project server/DailyTracker.Api --output-dir Data/Migrations`
+- Then apply it to the branch `.env.local` points at: `dotnet ef database update --project server/DailyTracker.Api`

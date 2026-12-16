@@ -343,6 +343,17 @@ html:has(dialog[open]) body {
   background: none;
 }
 
+.sheet-back {
+  padding: 0 0.5rem;
+  margin-left: -0.5rem;
+  color: var(--accent);
+  background: none;
+}
+
+.sheet.tall {
+  height: 100dvh; /* .sheet's max-height still applies */
+}
+
 .sizes {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
@@ -396,6 +407,106 @@ html:has(dialog[open]) body {
 
 .entries button {
   padding: 0 0.25rem;
+  color: var(--error);
+  background: none;
+}
+
+/* Food */
+
+.food-search {
+  margin-top: 0.5rem;
+}
+
+.food-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Name and calories on the first line, amount or brand below. The whole thing is the button. */
+.food-item {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  align-content: center;
+  gap: 0 0.75rem;
+  width: 100%;
+  min-height: 3.5rem;
+  padding: 0.5rem 0;
+  text-align: left;
+  color: var(--text);
+  background: none;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+}
+
+/* Long words wrap instead of pushing the sheet wider. */
+.food-item span,
+.food-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.food-item .food-kcal {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.food-detail {
+  grid-column: 1 / -1;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.meal-title {
+  display: flex;
+  justify-content: space-between;
+  margin: 1.5rem 0 0;
+  font-size: 1rem;
+}
+
+.meal-title span {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.food-name {
+  margin: 0.5rem 0 0;
+  font-size: 1.125rem;
+}
+
+.amount {
+  display: grid;
+  grid-template-columns: 6rem 1fr;
+  gap: 0.625rem;
+}
+
+.numbers {
+  margin: 0;
+  color: var(--muted);
+}
+
+.numbers strong {
+  display: block;
+  font-size: 1.5rem;
+  color: var(--text);
+}
+
+.search-note {
+  margin-top: 1rem;
+}
+
+/* Only shows if the search takes long, which usually means the server was asleep. */
+.slow {
+  margin: 0.25rem 0 0;
+  font-size: 0.875rem;
+  color: var(--muted);
+  animation: appear 0.3s 4s backwards;
+}
+
+.delete {
+  width: 100%;
+  margin-top: 0.5rem;
   color: var(--error);
   background: none;
 }

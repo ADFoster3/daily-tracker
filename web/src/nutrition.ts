@@ -45,3 +45,8 @@ export function totalNutrition(entries: Nutrition[]): Nutrition {
   const sum = (key: keyof Nutrition) => oneDecimal(entries.reduce((total, entry) => total + entry[key], 0))
   return { kcal: sum('kcal'), proteinG: sum('proteinG'), fatG: sum('fatG'), carbsG: sum('carbsG') }
 }
+
+// The usual rule of thumb: 4 calories per gram of protein or carbs, and 9 per gram of fat.
+export function estimateKcal(proteinG: number, fatG: number, carbsG: number): number {
+  return oneDecimal(proteinG * 4 + fatG * 9 + carbsG * 4)
+}

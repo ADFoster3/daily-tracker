@@ -9,6 +9,7 @@ import { kgToLb, mlToFlOz } from '../units'
 import { useToday } from '../useToday'
 import { drinkFlOz, totalFlOz } from '../water'
 import { describeChange, weeklyChange } from '../weight'
+import { FoodSheet } from './food/FoodSheet'
 import { WaterSheet } from './WaterSheet'
 import { WeightSheet } from './WeightSheet'
 
@@ -17,11 +18,11 @@ type Props = { profile: Profile }
 const dateFormat = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
 
 // The whole app is this one screen: a summary line, then a row for each thing you track.
-// Water and Weight can be logged so far. The other rows show an empty day.
+// Food, Water and Weight can be logged so far. The other rows show an empty day.
 export function Home({ profile }: Props) {
   const today = useToday()
   const { water, lastWaterMl, weights, waiting } = useSaved()
-  const [openSheet, setOpenSheet] = useState<'water' | 'weight' | null>(null)
+  const [openSheet, setOpenSheet] = useState<'food' | 'water' | 'weight' | null>(null)
 
   const date = todayIso(today)
   // Yesterday's drinks can still be on the phone just after midnight.
@@ -46,7 +47,12 @@ export function Home({ profile }: Props) {
       </p>
 
       <ul className="rows">
-        <Row name="Food" value="0 kcal" detail="Protein 0 g · Fat 0 g · Carbs 0 g" />
+        <Row
+          name="Food"
+          value="0 kcal"
+          detail="Protein 0 g · Fat 0 g · Carbs 0 g"
+          onOpen={() => setOpenSheet('food')}
+        />
         <Row
           name="Water"
           value={`${totalFlOz(drinks)} / ${mlToFlOz(profile.waterGoalMl)} fl oz`}
@@ -80,6 +86,7 @@ export function Home({ profile }: Props) {
 
       <button type="button" className="link" onClick={signOutSafely}>Sign out</button>
 
+      {openSheet === 'food' && <FoodSheet date={date} onClose={() => setOpenSheet(null)} />}
       {openSheet === 'water' && <WaterSheet date={date} entries={drinks} onClose={() => setOpenSheet(null)} />}
       {openSheet === 'weight' && <WeightSheet date={date} weights={weights} onClose={() => setOpenSheet(null)} />}
     </main>

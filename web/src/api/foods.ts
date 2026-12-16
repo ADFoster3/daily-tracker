@@ -23,3 +23,16 @@ export function getFoods() {
 export function getFoodEntries(from: string) {
   return request<FoodEntry[]>('GET', `/api/food-entries?from=${from}`)
 }
+
+export type FoodSearch = { basic: Food[]; branded: Food[] }
+
+// Asks our server, which asks USDA.
+export function searchFoods(text: string) {
+  return request<FoodSearch>('GET', `/api/foods/search?q=${encodeURIComponent(text)}`)
+}
+
+// Search results for basic foods come without portion sizes like "1 egg", and this fetches them.
+// You're waiting for the answer, so it gives up after 8 seconds and the app offers grams instead.
+export function getUsdaFood(id: string) {
+  return request<Food>('GET', `/api/foods/usda/${id.replace('usda-', '')}`, undefined, 8_000)
+}

@@ -17,13 +17,18 @@ export class ApiError extends Error {
 
 // Every call to the server goes through here. T is the type of the answer we expect.
 // The browser adds the sign-in cookie by itself.
-export async function request<T>(method: 'GET' | 'PUT' | 'POST' | 'DELETE', path: string, body?: unknown): Promise<T> {
+export async function request<T>(
+  method: 'GET' | 'PUT' | 'POST' | 'DELETE',
+  path: string,
+  body?: unknown,
+  // Give up eventually, so one stuck request can't block the rest. Long enough for Render to wake up.
+  timeoutMs = 90_000,
+): Promise<T> {
   const response = await fetch(path, {
     method,
     headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
-    // Give up eventually, so one stuck request can't block the rest. Long enough for Render to wake up.
-    signal: AbortSignal.timeout(90_000),
+    signal: AbortSignal.timeout(timeoutMs),
   })
 
   // Some answers are empty (signing in, for example), and error pages may not be JSON.

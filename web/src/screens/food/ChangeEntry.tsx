@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from 'react'
 import type { FoodEntry } from '../../api/foods'
 import { Field } from '../../components/Field'
-import { changeFoodEntry, removeFoodEntry } from '../../entries'
+import { changeFoodEntry, removeFoodEntries } from '../../entries'
 import { MEALS, readAmount } from '../../food'
 import type { Food } from '../../nutrition'
 import { AmountField } from './AmountField'
+import { FoodTitle } from './FoodTitle'
 
 type Props = { entry: FoodEntry; food: Food | undefined; onDone: () => void }
 
@@ -31,7 +32,7 @@ export function ChangeEntry({ entry, food, onDone }: Props) {
 
   return (
     <>
-      <h3 className="food-name">{food?.name ?? 'Food'}</h3>
+      {food && <FoodTitle food={food} />}
       <form className="first" onSubmit={handleSave} noValidate>
         {food && (
           <AmountField
@@ -62,7 +63,7 @@ export function ChangeEntry({ entry, food, onDone }: Props) {
         type="button"
         className="delete"
         onClick={() => {
-          removeFoodEntry(entry.id)
+          removeFoodEntries([entry.id])
           onDone()
         }}
       >

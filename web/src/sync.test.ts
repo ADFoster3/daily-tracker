@@ -1,5 +1,5 @@
 import { beforeEach, expect, test, vi } from 'vitest'
-import type { Food } from './nutrition'
+import { nutritionFor, type Food } from './nutrition'
 
 // A pretend phone and a pretend server, so each kind of failure can be caused on purpose.
 const DAY = '2026-12-15'
@@ -65,6 +65,10 @@ async function openApp() {
   vi.resetModules()
   app = { ...(await import('./storage')), ...(await import('./sync')), ...(await import('./entries')) }
 }
+
+const item = (meal: 'breakfast' | 'lunch' | 'snack', food: Food, quantity: number, unit: string) =>
+  ({ meal, food, quantity, unit, numbers: nutritionFor(food, quantity, unit)! })
+const log = (...args: Parameters<typeof item>) => app.logFoods(DAY, [item(...args)])
 
 beforeEach(async () => {
   const phone = new Map<string, string>()
@@ -198,7 +202,7 @@ test('damaged storage starts fresh instead of crashing', async () => {
 })
 
 test('logging a new food saves the food and the entry', async () => {
-  app.logFood(DAY, 'breakfast', egg, 2, 'egg')
+  log('breakfast', egg, 2, 'egg')
   expect(app.read().foodEntries).toMatchObject([{ meal: 'breakfast', foodId: 'usda-1', kcal: 140, proteinG: 12 }])
 
   await app.sync()
@@ -207,10 +211,10 @@ test('logging a new food saves the food and the entry', async () => {
 })
 
 test('logging a food already on the list sends only the entry', async () => {
-  app.logFood(DAY, 'breakfast', egg, 2, 'egg')
+  log('breakfast', egg, 2, 'egg')
   await app.sync()
   server.writes = []
-  app.logFood(DAY, 'snack', egg, 1, 'egg')
+  log('snack', egg, 1, 'egg')
   await app.sync()
 
   expect(server.writes).toEqual([expect.stringContaining('/api/food-entries/')])
@@ -220,8 +224,8 @@ test('logging a food already on the list sends only the entry', async () => {
 test('offline, foods are always sent before the entries that use them', async () => {
   const refused = vi.spyOn(console, 'error').mockImplementation(() => {})
   server.mode = 'noConnection'
-  app.logFood(DAY, 'breakfast', egg, 2, 'egg')
-  app.logFood(DAY, 'breakfast', toast, 1, 'slice')
+  log('breakfast', egg, 2, 'egg')
+  log('breakfast', toast, 1, 'slice')
   app.saveFood({ ...egg, favorite: true }) // sent again, after its entry was already waiting
   await openApp()
   expect(app.read().foodEntries).toHaveLength(2)
@@ -234,7 +238,7 @@ test('offline, foods are always sent before the entries that use them', async ()
 })
 
 test('correcting a food leaves logged entries alone until their amount changes', async () => {
-  app.logFood(DAY, 'breakfast', egg, 2, 'egg')
+  log('breakfast', egg, 2, 'egg')
   const { id } = app.read().foodEntries[0]
   app.saveFood({ ...egg, kcal: 160 })
   app.changeFoodEntry(id, { meal: 'dinner' })
@@ -247,9 +251,9 @@ test('correcting a food leaves logged entries alone until their amount changes',
 })
 
 test('a removed food entry is removed on the server too, but the food stays', async () => {
-  app.logFood(DAY, 'lunch', egg, 2, 'egg')
+  log('lunch', egg, 2, 'egg')
   await app.sync()
-  app.removeFoodEntry(app.read().foodEntries[0].id)
+  app.removeFoodEntries([app.read().foodEntries[0].id])
   expect(app.read().foodEntries).toEqual([])
 
   await app.sync()
@@ -266,4 +270,25 @@ test('asks for 30 days of food entries, counting today', async () => {
 test('data saved by the version before food still opens', () => {
   localStorage.setItem('daily-tracker', JSON.stringify({ email: 'me@example.com', lastWaterMl: 355 }))
   expect(app.read()).toMatchObject({ lastWaterMl: 355, foods: [], foodEntries: [] })
+})
+
+test('a whole meal is logged in order, and undone, in one go', async () => {
+  const ids = app.logFoods(DAY, [item('breakfast', egg, 2, 'egg'), item('breakfast', toast, 1, 'slice')])
+  await app.sync()
+  expect([server.foods.size, server.foodEntries.size]).toEqual([2, 2])
+  const [first, second] = app.read().foodEntries
+  expect([first.foodId, second.foodId]).toEqual(['usda-1', 'usda-2'])
+  expect(first.loggedAt < second.loggedAt).toBe(true)
+
+  app.removeFoodEntries(ids)
+  await app.sync()
+  expect([app.read().foodEntries.length, server.foodEntries.size]).toEqual([0, 0])
+})
+
+test('undoing while offline leaves nothing behind', async () => {
+  server.mode = 'noConnection'
+  app.removeFoodEntries(log('lunch', egg, 1, 'egg'))
+  server.mode = 'ok'
+  await app.sync()
+  expect([app.read().foodEntries.length, server.foodEntries.size]).toEqual([0, 0])
 })

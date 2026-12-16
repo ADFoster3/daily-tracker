@@ -1,15 +1,16 @@
 import { useState } from 'react'
-import { getUsdaFood, type Meal } from '../../api/foods'
+import { getUsdaFood } from '../../api/foods'
 import { Field } from '../../components/Field'
 import { Sheet } from '../../components/Sheet'
-import { logFood, saveFood } from '../../entries'
-import { startingAmount } from '../../food'
+import { logFoods, removeFoodEntries, saveFood } from '../../entries'
+import { mealName, startingAmount, type ToLog } from '../../food'
 import type { Food } from '../../nutrition'
 import { useSaved } from '../../storage'
 import { useFoodSearch } from '../../useFoodSearch'
 import { AddFood } from './AddFood'
 import { ChangeEntry } from './ChangeEntry'
 import { FoodForm } from './FoodForm'
+import { QuickLists } from './QuickLists'
 import { SearchResults } from './SearchResults'
 import { TodayList } from './TodayList'
 
@@ -17,7 +18,7 @@ type Props = { date: string; onClose: () => void }
 
 // The sheet shows one step at a time.
 type Step =
-  | { name: 'list' } // the search box, with today's list or the results under it
+  | { name: 'list' } // the search box, with the quick lists and today, or the results, under it
   | { name: 'loading'; food: Food } // fetching the portion sizes of the food you picked
   | { name: 'add'; food: Food }
   | { name: 'form'; food: Food; isNew: boolean } // typing in a food, or correcting one
@@ -44,30 +45,38 @@ export function FoodSheet({ date, onClose }: Props) {
   const [step, setStep] = useState<Step>({ name: 'list' })
   const [text, setText] = useState('')
   const search = useFoodSearch(text)
+  // What was just logged, for the note that offers to change or undo it.
+  const [added, setAdded] = useState<{ ids: string[]; note: string } | null>(null)
 
-  const showList = () => setStep({ name: 'list' })
+  function goTo(next: Step) {
+    setAdded(null)
+    setStep(next)
+  }
+  const showList = () => goTo({ name: 'list' })
   // Correcting a food starts from its amount step, so Back returns there. Everything else starts from the list.
-  const goBack = () => (step.name === 'form' && !step.isNew ? setStep({ name: 'add', food: step.food }) : showList())
+  const goBack = () => (step.name === 'form' && !step.isNew ? goTo({ name: 'add', food: step.food }) : showList())
 
   async function pick(picked: Food) {
     // Your own copy wins over the search's, because you may have corrected it.
     const known = foods.find((food) => food.id === picked.id)
     if (known || picked.portions.length > 0) {
-      setStep({ name: 'add', food: known ?? picked })
+      goTo({ name: 'add', food: known ?? picked })
       return
     }
     const loading: Step = { name: 'loading', food: picked }
-    setStep(loading)
+    goTo(loading)
     // Without an answer, grams and ounces still work.
     const food = await getUsdaFood(picked.id).catch(() => picked)
     // Only move on if you're still waiting, and didn't go back meanwhile.
     setStep((current) => (current === loading ? { name: 'add', food } : current))
   }
 
-  function add(food: Food, meal: Meal, quantity: number, unit: string) {
-    logFood(date, meal, food, quantity, unit)
+  function log(items: ToLog[], meal: ToLog['meal']) {
+    const ids = logFoods(date, items)
+    const what = items.length === 1 ? items[0].food.name : `${items.length} foods`
     setText('')
-    showList()
+    setStep({ name: 'list' })
+    setAdded({ ids, note: `Added ${what} to ${mealName(meal).toLowerCase()}.` })
   }
 
   const today = foodEntries.filter((entry) => entry.date === date)
@@ -94,20 +103,48 @@ export function FoodSheet({ date, onClose }: Props) {
                 autoComplete="off"
                 autoCorrect="off"
                 value={text}
-                onChange={(event) => setText(event.target.value)}
+                onChange={(event) => {
+                  setText(event.target.value)
+                  setAdded(null)
+                }}
               />
             </Field>
           </form>
           <button
             type="button"
             className="link"
-            onClick={() => setStep({ name: 'form', food: blankFood(text.trim()), isNew: true })}
+            onClick={() => goTo({ name: 'form', food: blankFood(text.trim()), isNew: true })}
           >
             Type in your own food
           </button>
-          {text.trim() === ''
-            ? <TodayList entries={today} foods={foods} onPick={(entryId) => setStep({ name: 'change', entryId })} />
-            : <SearchResults text={text} foods={foods} entries={foodEntries} search={search} onPick={pick} />}
+          {text.trim() === '' ? (
+            <>
+              <QuickLists date={date} foods={foods} entries={foodEntries} onLog={log} onPick={pick} />
+              <TodayList entries={today} foods={foods} onPick={(entryId) => goTo({ name: 'change', entryId })} />
+            </>
+          ) : (
+            <SearchResults text={text} foods={foods} entries={foodEntries} search={search} onPick={pick} />
+          )}
+          {/* Always on the page, because screen readers only announce changes inside something already there. */}
+          <div className="added" role="status">
+            {added && (
+              <div className="added-note">
+                <span>{added.note}</span>
+                {added.ids.length === 1 && (
+                  <button type="button" onClick={() => goTo({ name: 'change', entryId: added.ids[0] })}>Change</button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    removeFoodEntries(added.ids)
+                    setAdded(null)
+                  }}
+                >
+                  Undo
+                </button>
+              </div>
+            )}
+          </div>
         </>
       )}
 
@@ -122,8 +159,9 @@ export function FoodSheet({ date, onClose }: Props) {
         <AddFood
           food={step.food}
           start={startingAmount(step.food, foodEntries)}
-          onAdd={(meal, quantity, unit) => add(step.food, meal, quantity, unit)}
-          onCorrect={() => setStep({ name: 'form', food: step.food, isNew: false })}
+          onAdd={(item) => log([item], item.meal)}
+          onFavorite={(food) => goTo({ name: 'add', food })}
+          onCorrect={() => goTo({ name: 'form', food: step.food, isNew: false })}
         />
       )}
 
@@ -133,7 +171,7 @@ export function FoodSheet({ date, onClose }: Props) {
           isNew={step.isNew}
           onSave={(food) => {
             saveFood(food)
-            setStep({ name: 'add', food })
+            goTo({ name: 'add', food })
           }}
         />
       )}

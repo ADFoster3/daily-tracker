@@ -8,6 +8,10 @@ export const MEALS: { id: Meal; name: string }[] = [
   { id: 'snack', name: 'Snack' },
 ]
 
+export function mealName(meal: Meal): string {
+  return MEALS.find(({ id }) => id === meal)!.name
+}
+
 export type Amount = { quantity: number; unit: string }
 
 // The ways this food can be measured, most natural first.
@@ -30,6 +34,33 @@ export function startingAmount(food: Food, entries: FoodEntry[]): Amount {
   const last = entries.findLast((entry) => entry.foodId === food.id && units.includes(entry.unit))
   if (last) return { quantity: last.quantity, unit: last.unit }
   return { quantity: usualQuantity(units[0]), unit: units[0] }
+}
+
+// One thing to log, with its calories and macros worked out.
+export type ToLog = Amount & { meal: Meal; food: Food; numbers: Nutrition }
+
+// The same amount at the same meal as an earlier entry. Uses the food's numbers as they are now,
+// in case you've corrected it. If the food has lost that unit since, the old numbers still hold.
+export function logAgain({ meal, quantity, unit, kcal, proteinG, fatG, carbsG }: FoodEntry, food: Food): ToLog {
+  const numbers = nutritionFor(food, quantity, unit) ?? { kcal, proteinG, fatG, carbsG }
+  return { meal, food, quantity, unit, numbers }
+}
+
+// The latest entry of each food, newest first. Expects the oldest entry first.
+export function latestPerFood(entries: FoodEntry[]): FoodEntry[] {
+  const seen = new Set<string>()
+  return entries.toReversed().filter(({ foodId }) => {
+    const isFirst = !seen.has(foodId)
+    seen.add(foodId)
+    return isFirst
+  })
+}
+
+// Everything from the last time you had this meal, before today. Skipped days don't matter.
+export function lastMeal(entries: FoodEntry[], meal: Meal, today: string): FoodEntry[] {
+  const earlier = entries.filter((entry) => entry.meal === meal && entry.date < today)
+  const lastDate = earlier.at(-1)?.date
+  return earlier.filter((entry) => entry.date === lastDate)
 }
 
 // "150 g", "1 serving" or "2 × egg".

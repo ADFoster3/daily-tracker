@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { FoodEntry } from './api/foods'
-import { describeAmount, matchesSearch, readAmount, readFood, startingAmount, unitsFor } from './food'
+import { describeAmount, lastMeal, latestPerFood, logAgain, matchesSearch, readAmount, readFood, startingAmount, unitsFor } from './food'
 import type { Food } from './nutrition'
 
 const egg: Food = {
@@ -23,6 +23,37 @@ test("offers last time's amount, or one of the first unit", () => {
   expect(startingAmount(egg, [ate(3, 'egg'), ate(2, 'egg')])).toEqual({ quantity: 2, unit: 'egg' })
   // The food no longer has that unit.
   expect(startingAmount(egg, [ate(2, 'cup')])).toEqual({ quantity: 1, unit: 'egg' })
+})
+
+const entry = (date: string, meal: string, foodId: string) => ({ date, meal, foodId }) as FoodEntry
+
+test('recents: each food once, at its latest entry, newest first', () => {
+  const entries = [
+    entry('2026-12-13', 'breakfast', 'egg'),
+    entry('2026-12-14', 'lunch', 'soup'),
+    entry('2026-12-15', 'dinner', 'egg'),
+  ]
+  expect(latestPerFood(entries)).toEqual([entries[2], entries[1]])
+  expect(latestPerFood([])).toEqual([])
+})
+
+test('repeating a meal uses the last day that had it, but never today', () => {
+  const entries = [
+    entry('2026-12-11', 'breakfast', 'toast'),
+    entry('2026-12-12', 'breakfast', 'egg'),
+    entry('2026-12-12', 'breakfast', 'coffee'),
+    entry('2026-12-14', 'lunch', 'soup'),
+    entry('2026-12-15', 'breakfast', 'banana'),
+  ]
+  expect(lastMeal(entries, 'breakfast', '2026-12-15').map((e) => e.foodId)).toEqual(['egg', 'coffee'])
+  expect(lastMeal(entries, 'dinner', '2026-12-15')).toEqual([])
+})
+
+test('logging again uses corrected numbers, or the old ones if the unit is gone', () => {
+  const old = { ...ate(2, 'egg'), meal: 'breakfast', kcal: 143, proteinG: 12.6, fatG: 9.5, carbsG: 0.7 } as FoodEntry
+  const numbers = { kcal: 143, proteinG: 12.6, fatG: 9.5, carbsG: 0.7 }
+  expect(logAgain(old, { ...egg, kcal: 150 })).toMatchObject({ meal: 'breakfast', quantity: 2, numbers: { kcal: 150 } })
+  expect(logAgain(old, { ...egg, kcal: 150, portions: [] }).numbers).toEqual(numbers)
 })
 
 test('describes amounts', () => {

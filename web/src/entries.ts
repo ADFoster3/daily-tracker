@@ -1,4 +1,5 @@
 import type { FoodEntry, Meal } from './api/foods'
+import type { ToLog } from './food'
 import { nutritionFor, type Food } from './nutrition'
 import { read, type Change } from './storage'
 import { change } from './sync'
@@ -34,23 +35,30 @@ export function saveFood(food: Food) {
   change({ foods: withFood(food) }, sendFood(food))
 }
 
-export function logFood(date: string, meal: Meal, food: Food, quantity: number, unit: string) {
-  const entry: FoodEntry = {
+// Logs one food, or a whole meal at once. Returns the new entries' ids, so they can be undone.
+export function logFoods(date: string, items: ToLog[]): string[] {
+  const now = Date.now()
+  const entries: FoodEntry[] = items.map(({ meal, food, quantity, unit, numbers }, index) => ({
     id: crypto.randomUUID(),
     date,
     meal,
     foodId: food.id,
     quantity,
     unit,
-    ...numbersFor(food, quantity, unit),
-    loggedAt: new Date().toISOString(),
-  }
-  const foodEntries = [...read().foodEntries, entry]
+    ...numbers,
+    // A thousandth of a second apart, so a repeated meal keeps its order.
+    loggedAt: new Date(now + index).toISOString(),
+  }))
 
   // A food from the search joins the list the first time it's used.
-  const isNew = !read().foods.some((known) => known.id === food.id)
-  if (isNew) change({ foods: withFood(food), foodEntries }, sendFood(food), sendEntry(entry))
-  else change({ foodEntries }, sendEntry(entry))
+  const { foods, foodEntries } = read()
+  const newFoods = items.map((item) => item.food).filter((food) => !foods.some((known) => known.id === food.id))
+  change(
+    { foods: [...foods, ...newFoods], foodEntries: [...foodEntries, ...entries] },
+    ...newFoods.map(sendFood),
+    ...entries.map(sendEntry),
+  )
+  return entries.map((entry) => entry.id)
 }
 
 export function changeFoodEntry(id: string, changes: { meal?: Meal; quantity?: number; unit?: string }) {
@@ -68,9 +76,9 @@ export function changeFoodEntry(id: string, changes: { meal?: Meal; quantity?: n
   change({ foodEntries: foodEntries.map((other) => (other.id === id ? entry : other)) }, sendEntry(entry))
 }
 
-export function removeFoodEntry(id: string) {
-  const foodEntries = read().foodEntries.filter((entry) => entry.id !== id)
-  change({ foodEntries }, { method: 'DELETE', path: `/api/food-entries/${id}` })
+export function removeFoodEntries(ids: string[]) {
+  const foodEntries = read().foodEntries.filter((entry) => !ids.includes(entry.id))
+  change({ foodEntries }, ...ids.map((id) => ({ method: 'DELETE' as const, path: `/api/food-entries/${id}` })))
 }
 
 function withFood(food: Food): Food[] {

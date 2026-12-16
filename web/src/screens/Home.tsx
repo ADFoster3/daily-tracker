@@ -4,6 +4,8 @@ import type { Profile } from '../api/profile'
 import { Row } from '../components/Row'
 import { shortDate, todayIso } from '../dates'
 import { addWater } from '../entries'
+import { describeMacros } from '../food'
+import { totalNutrition } from '../nutrition'
 import { useSaved } from '../storage'
 import { kgToLb, mlToFlOz } from '../units'
 import { useToday } from '../useToday'
@@ -21,10 +23,12 @@ const dateFormat = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'l
 // Food, Water and Weight can be logged so far. The other rows show an empty day.
 export function Home({ profile }: Props) {
   const today = useToday()
-  const { water, lastWaterMl, weights, waiting } = useSaved()
+  const { foodEntries, water, lastWaterMl, weights, waiting } = useSaved()
   const [openSheet, setOpenSheet] = useState<'food' | 'water' | 'weight' | null>(null)
 
   const date = todayIso(today)
+  const eaten = totalNutrition(foodEntries.filter((entry) => entry.date === date))
+
   // Yesterday's drinks can still be on the phone just after midnight.
   const drinks = water.filter((entry) => entry.date === date)
   const drunkMl = drinks.reduce((sum, entry) => sum + entry.amountMl, 0)
@@ -40,17 +44,17 @@ export function Home({ profile }: Props) {
     <main className="screen">
       <h1>{dateFormat.format(today)}</h1>
 
-      {/* A dash, not a number: the calorie budget needs your weight, which comes later. */}
+      {/* A dash, not a number: the calorie budget comes in milestone 4. */}
       <p className="summary">
         <span><strong>–</strong> kcal left</span>
-        <span><strong>0</strong> / {profile.proteinGoalG} g protein</span>
+        <span><strong>{Math.round(eaten.proteinG)}</strong> / {profile.proteinGoalG} g protein</span>
       </p>
 
       <ul className="rows">
         <Row
           name="Food"
-          value="0 kcal"
-          detail="Protein 0 g · Fat 0 g · Carbs 0 g"
+          value={`${Math.round(eaten.kcal).toLocaleString('en-US')} kcal`}
+          detail={describeMacros(eaten)}
           onOpen={() => setOpenSheet('food')}
         />
         <Row

@@ -1,33 +1,34 @@
 import { useState } from 'react'
 import type { Meal } from '../../api/foods'
 import { Field } from '../../components/Field'
-import { MEALS, readAmount, type Amount } from '../../food'
+import { MEALS, readAmount, type Amount, type ToLog } from '../../food'
 import type { Food } from '../../nutrition'
 import { AmountField } from './AmountField'
+import { FoodTitle } from './FoodTitle'
 
 type Props = {
   food: Food
   start: Amount
-  onAdd: (meal: Meal, quantity: number, unit: string) => void
+  onAdd: (item: ToLog) => void
+  onFavorite: (food: Food) => void
   onCorrect: () => void
 }
 
 // Check the amount, then tap a meal. That tap also saves, so there is no separate Add button.
-export function AddFood({ food, start, onAdd, onCorrect }: Props) {
+export function AddFood({ food, start, onAdd, onFavorite, onCorrect }: Props) {
   const [text, setText] = useState(String(start.quantity))
   const [unit, setUnit] = useState(start.unit)
   const [tried, setTried] = useState(false)
   const amount = readAmount(food, text, unit)
 
   function add(meal: Meal) {
-    if (amount) onAdd(meal, amount.quantity, unit)
+    if (amount) onAdd({ ...amount, meal, food, unit })
     else setTried(true)
   }
 
   return (
     <>
-      <h3 className="food-name">{food.name}</h3>
-      {food.brand && <p className="intro">{food.brand}</p>}
+      <FoodTitle food={food} onChange={onFavorite} />
       {/* Nothing to submit, because the meal buttons do the saving. */}
       <form className="first" onSubmit={(event) => event.preventDefault()}>
         <AmountField

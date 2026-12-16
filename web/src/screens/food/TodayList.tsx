@@ -4,18 +4,16 @@ import { totalNutrition, type Food } from '../../nutrition'
 
 type Props = { entries: FoodEntry[]; foods: Food[]; onPick: (entryId: string) => void }
 
-// What you ate today, by meal. Meals with nothing in them are left out.
+// What you ate today, by meal.
 export function TodayList({ entries, foods, onPick }: Props) {
-  if (entries.length === 0) return <p className="intro">Nothing logged today.</p>
-
-  return MEALS.map((meal) => {
+  const meals = MEALS.map((meal) => {
     const inMeal = entries.filter((entry) => entry.meal === meal.id)
     if (inMeal.length === 0) return null
     return (
       <section key={meal.id}>
-        <h3 className="meal-title">
+        <h4 className="meal-title">
           {meal.name} <span>{Math.round(totalNutrition(inMeal).kcal)} kcal</span>
-        </h3>
+        </h4>
         <ul className="food-list">
           {inMeal.map((entry) => {
             const food = foods.find((known) => known.id === entry.foodId)
@@ -33,4 +31,11 @@ export function TodayList({ entries, foods, onPick }: Props) {
       </section>
     )
   })
+
+  return (
+    <section className="today">
+      <h3 className="list-title">Today</h3>
+      {entries.length === 0 ? <p className="intro">Nothing logged yet.</p> : meals}
+    </section>
+  )
 }

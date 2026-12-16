@@ -1,14 +1,22 @@
 import { beforeEach, expect, test, vi } from 'vitest'
+import type { Food } from './nutrition'
 
 // A pretend phone and a pretend server, so each kind of failure can be caused on purpose.
 const DAY = '2026-12-15'
 const profile = { heightCm: 180, birthDate: '1995-06-01', sex: 'male', waterGoalMl: 2366, proteinGoalG: 150, units: 'us' }
+const egg: Food = {
+  id: 'usda-1', name: 'Egg', brand: null, servingGrams: 100, kcal: 140, proteinG: 12, fatG: 10, carbsG: 1,
+  kcalEstimated: false, portions: [{ name: 'egg', grams: 50 }], favorite: false,
+}
+const toast: Food = { ...egg, id: 'usda-2', name: 'Toast', kcal: 300, portions: [{ name: 'slice', grams: 30 }] }
 
 let server: {
   mode: 'ok' | 'noConnection' | 'signedOut' | 'answerLost' | 'down'
   hasProfile: boolean
   water: Map<string, object>
   weights: Map<string, object>
+  foods: Map<string, object>
+  foodEntries: Map<string, object>
   writes: string[]
   beforeAnswer?: (path: string) => void
 }
@@ -28,6 +36,8 @@ async function pretendFetch(path: string, { method, body }: { method: string; bo
   if (method === 'GET') {
     const data = path.startsWith('/api/water') ? [...server.water.values()]
       : path === '/api/weight' ? [...server.weights.values()]
+      : path === '/api/foods' ? [...server.foods.values()]
+      : path.startsWith('/api/food-entries') ? [...server.foodEntries.values()]
       : path === '/api/profile' ? profile
       : { email: 'me@example.com' }
     server.beforeAnswer?.(path)
@@ -35,12 +45,17 @@ async function pretendFetch(path: string, { method, body }: { method: string; bo
   }
 
   const key = path.split('/').pop()!
-  const table = path.startsWith('/api/water') ? server.water : server.weights
+  const table = path.startsWith('/api/water') ? server.water
+    : path.startsWith('/api/foods') ? server.foods
+    : path.startsWith('/api/food-entries') ? server.foodEntries
+    : server.weights
   const values = body ? JSON.parse(body) : null
   if (values?.amountMl === -1) return answer(400, { errors: { amountMl: ['No'] } })
+  // Like the real server: an entry's food has to be there first.
+  if (values?.foodId && !server.foods.has(values.foodId)) return answer(400, { errors: { foodId: ['No'] } })
   server.writes.push(`${method} ${path}`)
   if (method === 'DELETE') table.delete(key)
-  else table.set(key, path.startsWith('/api/water') ? { id: key, ...values } : { date: key, ...values })
+  else table.set(key, table === server.weights ? { date: key, ...values } : { id: key, ...values })
   if (server.mode === 'answerLost') throw new TypeError('Failed to fetch')
   return answer(204)
 }
@@ -59,7 +74,7 @@ beforeEach(async () => {
   })
   vi.stubGlobal('fetch', pretendFetch)
   vi.useFakeTimers({ now: new Date(2026, 11, 15, 12), toFake: ['Date'] })
-  server = { mode: 'ok', hasProfile: true, water: new Map(), weights: new Map(), writes: [] }
+  server = { mode: 'ok', hasProfile: true, water: new Map(), weights: new Map(), foods: new Map(), foodEntries: new Map(), writes: [] }
   await openApp()
 })
 
@@ -180,4 +195,75 @@ test('an entry from before midnight is still sent after it', async () => {
 test('damaged storage starts fresh instead of crashing', async () => {
   localStorage.setItem('daily-tracker', '{oops')
   expect(app.read().water).toEqual([])
+})
+
+test('logging a new food saves the food and the entry', async () => {
+  app.logFood(DAY, 'breakfast', egg, 2, 'egg')
+  expect(app.read().foodEntries).toMatchObject([{ meal: 'breakfast', foodId: 'usda-1', kcal: 140, proteinG: 12 }])
+
+  await app.sync()
+  expect(server.foods.get('usda-1')).toEqual(egg)
+  expect([...server.foodEntries.values()]).toEqual(app.read().foodEntries)
+})
+
+test('logging a food already on the list sends only the entry', async () => {
+  app.logFood(DAY, 'breakfast', egg, 2, 'egg')
+  await app.sync()
+  server.writes = []
+  app.logFood(DAY, 'snack', egg, 1, 'egg')
+  await app.sync()
+
+  expect(server.writes).toEqual([expect.stringContaining('/api/food-entries/')])
+  expect(server.foodEntries.size).toBe(2)
+})
+
+test('offline, foods are always sent before the entries that use them', async () => {
+  const refused = vi.spyOn(console, 'error').mockImplementation(() => {})
+  server.mode = 'noConnection'
+  app.logFood(DAY, 'breakfast', egg, 2, 'egg')
+  app.logFood(DAY, 'breakfast', toast, 1, 'slice')
+  app.saveFood({ ...egg, favorite: true }) // sent again, after its entry was already waiting
+  await openApp()
+  expect(app.read().foodEntries).toHaveLength(2)
+
+  server.mode = 'ok'
+  await app.sync()
+  expect(refused).not.toHaveBeenCalled()
+  expect(server.foodEntries.size).toBe(2)
+  expect(server.foods.get('usda-1')).toMatchObject({ favorite: true })
+})
+
+test('correcting a food leaves logged entries alone until their amount changes', async () => {
+  app.logFood(DAY, 'breakfast', egg, 2, 'egg')
+  const { id } = app.read().foodEntries[0]
+  app.saveFood({ ...egg, kcal: 160 })
+  app.changeFoodEntry(id, { meal: 'dinner' })
+  expect(app.read().foodEntries).toMatchObject([{ meal: 'dinner', kcal: 140 }])
+
+  app.changeFoodEntry(id, { quantity: 1 })
+  expect(app.read().foodEntries).toMatchObject([{ meal: 'dinner', quantity: 1, kcal: 80 }])
+  await app.sync()
+  expect([...server.foodEntries.values()]).toMatchObject([{ meal: 'dinner', quantity: 1, kcal: 80 }])
+})
+
+test('a removed food entry is removed on the server too, but the food stays', async () => {
+  app.logFood(DAY, 'lunch', egg, 2, 'egg')
+  await app.sync()
+  app.removeFoodEntry(app.read().foodEntries[0].id)
+  expect(app.read().foodEntries).toEqual([])
+
+  await app.sync()
+  expect([server.foodEntries.size, server.foods.size]).toEqual([0, 1])
+})
+
+test('asks for 30 days of food entries, counting today', async () => {
+  const asked: string[] = []
+  server.beforeAnswer = (path) => void asked.push(path)
+  await app.sync()
+  expect(asked).toContain('/api/food-entries?from=2026-11-16')
+})
+
+test('data saved by the version before food still opens', () => {
+  localStorage.setItem('daily-tracker', JSON.stringify({ email: 'me@example.com', lastWaterMl: 355 }))
+  expect(app.read()).toMatchObject({ lastWaterMl: 355, foods: [], foodEntries: [] })
 })

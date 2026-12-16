@@ -1,8 +1,9 @@
 import { getAccount } from './api/auth'
 import { getWater, getWeights } from './api/entries'
+import { getFoodEntries, getFoods } from './api/foods'
 import { ApiError, request } from './api/http'
 import { getProfile } from './api/profile'
-import { todayIso } from './dates'
+import { daysBefore, todayIso } from './dates'
 import { clear, read, write, type Change, type Saved } from './storage'
 
 export type SyncResult = 'done' | 'offline' | 'signedOut' | 'needsSetup'
@@ -10,12 +11,19 @@ export type SyncResult = 'done' | 'offline' | 'signedOut' | 'needsSetup'
 // Goes up with every change made on the phone. See refresh() for why.
 let version = 0
 
-// Saves a change on the phone right away, and puts it on the waiting list for the server.
-export function change(data: Partial<Saved>, toSend: Omit<Change, 'id'>) {
+// Saves a change on the phone right away, and puts what the server needs to hear on the waiting
+// list. Most changes are one request. Logging a new food is two: the food and the entry.
+export function change(data: Partial<Saved>, ...toSend: Omit<Change, 'id'>[]) {
   version++
-  // Only the newest change to the same thing matters, so it replaces any older one still waiting.
-  const others = read().waiting.filter((waiting) => waiting.path !== toSend.path)
-  write({ ...data, waiting: [...others, { ...toSend, id: crypto.randomUUID() }] })
+  let { waiting } = read()
+  for (const next of toSend) {
+    // Only the newest change to the same thing matters, so it replaces any older one still waiting.
+    const others = waiting.filter((other) => other.path !== next.path)
+    const added = { ...next, id: crypto.randomUUID() }
+    // The server refuses an entry whose food it doesn't know, so foods go to the front.
+    waiting = next.path.startsWith('/api/foods/') ? [added, ...others] : [...others, added]
+  }
+  write({ ...data, waiting })
   void sync()
 }
 
@@ -74,13 +82,15 @@ async function sendWaiting() {
 // date, and saving it would make the new entry vanish from the screen.
 async function refresh(): Promise<boolean> {
   const before = version
-  const [profile, water, weights, email] = await Promise.all([
+  const [profile, water, weights, foods, foodEntries, email] = await Promise.all([
     getProfile(),
     getWater(todayIso()),
     getWeights(),
+    getFoods(),
+    getFoodEntries(daysBefore(todayIso(), 29)), // 30 days, counting today
     read().email ?? getAccount().then((account) => account.email),
   ])
   if (version !== before) return false
-  write({ signedOut: false, email, profile, water, weights })
+  write({ signedOut: false, email, profile, water, weights, foods, foodEntries })
   return true
 }

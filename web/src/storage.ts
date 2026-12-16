@@ -1,6 +1,8 @@
 import { useSyncExternalStore } from 'react'
 import type { WaterEntry, WeightEntry } from './api/entries'
+import type { FoodEntry } from './api/foods'
 import type { Profile } from './api/profile'
+import type { Food } from './nutrition'
 
 // One change the server hasn't confirmed yet, written as the request that will send it.
 export type Change = { id: string; method: 'PUT' | 'DELETE'; path: string; body?: unknown }
@@ -13,11 +15,23 @@ export type Saved = {
   water: WaterEntry[]
   lastWaterMl: number // what the + button adds
   weights: WeightEntry[] // oldest first
+  foods: Food[] // every food this person has used, made up or marked as a favorite
+  foodEntries: FoodEntry[] // the last 30 days, oldest first
   waiting: Change[] // the waiting list, oldest first
 }
 
 const KEY = 'daily-tracker'
-const empty: Saved = { signedOut: false, email: null, profile: null, water: [], lastWaterMl: 237, weights: [], waiting: [] }
+const empty: Saved = {
+  signedOut: false,
+  email: null,
+  profile: null,
+  water: [],
+  lastWaterMl: 237,
+  weights: [],
+  foods: [],
+  foodEntries: [],
+  waiting: [],
+}
 
 // localStorage holds text, so we keep the last text we read and what it turned into.
 // React needs to be handed the same object back when nothing has changed.

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { daysBetween, shortDate, todayIso, toIsoDate } from './dates'
+import { daysBefore, daysBetween, shortDate, todayIso, toIsoDate } from './dates'
 
 test.each([
   [1995, 6, 1, '1995-06-01'],
@@ -29,6 +29,12 @@ test('counts days across months, years and clock changes', () => {
   expect(daysBetween('2026-12-08', '2026-12-15')).toBe(7)
   expect(daysBetween('2026-12-31', '2027-01-01')).toBe(1)
   expect(daysBetween('2027-03-13', '2027-03-15')).toBe(2)
+})
+
+test('goes back across months, years and clock changes', () => {
+  expect(daysBefore('2026-12-30', 29)).toBe('2026-12-01')
+  expect(daysBefore('2027-01-01', 1)).toBe('2026-12-31')
+  expect(daysBefore('2027-03-15', 2)).toBe('2027-03-13')
 })
 
 test('short dates keep the same day in every time zone', () => {
